@@ -60,8 +60,40 @@ fn main() -> std::io::Result<()> {
                                     stream.write_all(response.as_bytes()).unwrap();
                                     // 2. La boucle infinie de discussion
                                     loop {
-                                        // (Ton futur code de lecture de bits...)
-                                        // Si le client quitte, on break, le thread meurt, c'est propre.
+                                        let mut first_bytes = [0; 2];
+
+                                        match stream.read_exact(&mut first_bytes){
+                                            Ok(_) =>{
+                                                let opcode = first_bytes[0] & 0x0F;
+            
+                                                // 1. Récupérer la taille (On enlève le bit de masque 1000 0000)
+                                                let len = (first_bytes[1] & 0x7F) as usize;
+
+                                                println!("J'ai reçu 2 octets : {:?}", first_bytes);
+                                                println!("Opcode détecté : {}", opcode);
+
+                                                if opcode == 8 {
+                                                    println!("Fermeture demandée.");
+                                                    break;
+                                                }
+                                                // 2. Lire la Clé de Masquage (4 octets obligatoires venant du web)
+                                                let mut mask_key = [0u8; 4];
+                                                stream.read_exact(&mut mask_key).unwrap();
+                                                
+                                                // 3. Lire le Message (Payload)
+                                                // On crée un vecteur de la bonne taille
+                                                let mut payload = vec![0u8; len];
+                                                stream.read_exact(&mut payload).unwrap();
+
+                                                println!("J'ai tout lu ! Le curseur est prêt pour la suite.");
+                                                // Ici, 'payload' contient ton message chiffré
+
+                                            }
+                                            Err(e) => {
+                                                println!("erreur : {:?}", e);
+                                                break
+                                            }
+                                        }
                                     }
                     
                                 } // Fin du thread
