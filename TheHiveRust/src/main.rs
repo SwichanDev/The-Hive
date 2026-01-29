@@ -69,8 +69,8 @@ fn main() -> std::io::Result<()> {
                                                 // 1. Récupérer la taille (On enlève le bit de masque 1000 0000)
                                                 let len = (first_bytes[1] & 0x7F) as usize;
 
-                                                println!("J'ai reçu 2 octets : {:?}", first_bytes);
-                                                println!("Opcode détecté : {}", opcode);
+                                                println!(": {:?}", first_bytes);
+                                                println!("{}", opcode);
 
                                                 if opcode == 8 {
                                                     println!("Fermeture demandée.");
@@ -87,6 +87,25 @@ fn main() -> std::io::Result<()> {
 
                                                 println!("J'ai tout lu ! Le curseur est prêt pour la suite.");
                                                 // Ici, 'payload' contient ton message chiffré
+
+                                                // ... Tu as lu payload et mask_key ...
+
+                                                // 1. On prépare un vecteur pour le résultat
+                                                let mut decoded_msg = Vec::with_capacity(len);
+
+                                                // 2. La boucle de déchiffrement
+                                                // .iter().enumerate() nous donne l'index (i) et la valeur (byte)
+                                                for (i, byte) in payload.iter().enumerate() {
+                                                    // L'opération magique : Message ^ Clé[index modulo 4]
+                                                    let decoded_byte = byte ^ mask_key[i % 4];
+                                                    decoded_msg.push(decoded_byte);
+                                                }
+
+                                                // 3. On transforme les octets en Texte lisible
+                                                // from_utf8_lossy est robuste (il ne plante pas si un caractère est bizarre)
+                                                let text = String::from_utf8_lossy(&decoded_msg);
+
+                                                println!("📢 Message du client : {}", text);
 
                                             }
                                             Err(e) => {
